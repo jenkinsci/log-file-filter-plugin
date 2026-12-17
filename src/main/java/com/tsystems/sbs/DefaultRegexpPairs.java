@@ -22,11 +22,12 @@ public final class DefaultRegexpPairs {
             new RegexpPair("(?<![a-zA-Z_])((?>[a-zA-Z_]*?aws_)[a-zA-Z_]++=)\\S++", "$1********")
     );
 
-    // Commit to the first marker per line. The greedy suffix selects the last
-    // key of each length without retrying the suffix for every "dd".
+    // Commit to the first marker per line, then find the nearest key. The
+    // \G branch resumes after each key. Exclude the initial position (\A)
+    // because \G also matches there before the first successful find().
     private static final List<RegexpPair> DEFAULT_REGEXES_DD = List.of(
-            new RegexpPair("(?im)(^(?>.*?(?:\\bdatadog|dd|dogapi\\b)).*)\\b[a-zA-Z0-9-]{32}\\b", "$1********"), // Datadog RegExp MASKING API KEY
-            new RegexpPair("(?im)(^(?>.*?(?:\\bdatadog|dd|dogapi\\b)).*)\\b[a-zA-Z0-9-]{40}\\b", "$1********") // Datadog RegExp MASKING APP KEY
+            new RegexpPair("(?im)((?:^(?>.*?(?:\\bdatadog|dd|dogapi\\b))|\\G(?!\\A)).*?)\\b[a-zA-Z0-9-]{32}\\b", "$1********"), // Datadog RegExp MASKING API KEY
+            new RegexpPair("(?im)((?:^(?>.*?(?:\\bdatadog|dd|dogapi\\b))|\\G(?!\\A)).*?)\\b[a-zA-Z0-9-]{40}\\b", "$1********") // Datadog RegExp MASKING APP KEY
     );
 
     public static List<RegexpPair> getDefaultRegexes() {

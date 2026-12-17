@@ -36,6 +36,8 @@ class LogFileFilterTest {
             changeField(client, field, "(\\S*)PASSWORD=\\S*");
             var warning = validationFeedback(field);
             assertTrue(warning.contains("You can still save it."), warning);
+            changeField(client, field, "AWS_[a-zA-Z_]+=\\S+");
+            assertTrue(validationFeedback(field).contains("You can still save it."));
             changeField(client, field, "abc");
             assertEquals("", validationFeedback(field));
         }
@@ -312,6 +314,25 @@ class LogFileFilterTest {
         var job = jenkins.createProject(WorkflowJob.class, "global");
         job.setDefinition(new CpsFlowDefinition(script, true));
         return job;
+    }
+
+    @Test
+    void masksMultipleDefaultAndCustomCredentialsOnOneLine(JenkinsRule jenkins) throws Exception {
+        var config = jenkins.jenkins.getDescriptorByType(LogFileFilterConfig.class);
+        config.setEnabledGlobally(true);
+        config.setEnabledDefaultRegexp(true);
+        config.setEnabledDefaultRegexpAWS(true);
+        config.setEnabledDefaultRegexpDD(true);
+        config.setRegexpPairs(new ArrayList<>(List.of(new RegexpPair("token=\\S+", "token=hidden"))));
+
+        String input = "https://user:secret@example.com password=secret AWS_KEY=secret DD "
+                + "a".repeat(32) + " token=secret " + "b".repeat(40) + " " + "c".repeat(32) + " end\\n";
+        var output = new ByteArrayOutputStream();
+        try (var stream = new LogFileFilterOutputStream(output, StandardCharsets.UTF_8, "test", config)) {
+            stream.write(input.getBytes(StandardCharsets.UTF_8));
+        }
+        assertEquals("https://user:********@example.com password=******** AWS_KEY=******** DD "
+                + "******** token=hidden ******** ******** end\\n", output.toString(StandardCharsets.UTF_8));
     }
 
     @Test

@@ -26,13 +26,21 @@ class RegexpReplacementTest {
     }
 
     @Test
-    void masksLastDatadogKeyOfEachLengthPerLine() {
+    void masksEveryDatadogKeyOfEachLengthPerLine() {
         String markers = "added ".repeat(5000);
         String api = "a".repeat(32);
         String app = "b".repeat(40);
-        String input = markers + api + " " + api + " " + app + "\r\n" + api + "\nDOGAPI " + app;
-        assertEquals(markers + api + " ******** ********\r\n" + api + "\nDOGAPI ********",
+        String input = markers + api + ", " + app + " / " + api + " " + app + "\r\n" + api + "\nDOGAPI " + app;
+        assertEquals(markers + "********, ******** / ******** ********\r\n" + api + "\nDOGAPI ********",
                 filter(input, DefaultRegexpPairs.getDefaultRegexesDD()));
+    }
+
+    @Test
+    void requiresDatadogMarkerAndExactKeyLength() {
+        String key = "a".repeat(32);
+        String prefix = key + " DD " + key + "a " + "b".repeat(39) + " ";
+        assertEquals(prefix + "********", filter(prefix + key, DefaultRegexpPairs.getDefaultRegexesDD()));
+        assertEquals(key, filter(key, DefaultRegexpPairs.getDefaultRegexesDD()));
     }
 
     @Test

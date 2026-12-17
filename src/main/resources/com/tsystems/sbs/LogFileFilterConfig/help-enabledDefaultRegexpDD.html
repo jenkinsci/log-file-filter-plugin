@@ -9,7 +9,7 @@
 		}
 	</style>
 
-	<p>These are the default regular expressions and their respective replacements. These expressions are fixed and come with the plugin.</p>
+	<p>Masks every matching 32- or 40-character key after the first Datadog marker on each line.</p>
 	<table class="log-file-filter-plugin">
 		<!-- Table header -->
 		<tr><th>Description</th><th>Regexp</th><th>Replacement</th><th>Sample</th></tr>
@@ -17,7 +17,7 @@
 		<!-- Table rows (regexes) -->
 		<tr>
 			<td>Masks Datadog APP secrets</td>
-			<td>(?im)(^(?&gt;.*?(?:\bdatadog|dd|dogapi\b)).*)\b[a-zA-Z0-9-]{40}\b</td>
+			<td>(?im)((?:^(?&gt;.*?(?:\bdatadog|dd|dogapi\b))|\G(?!\A)).*?)\b[a-zA-Z0-9-]{40}\b</td>
 			<td>$1********</td>
 			<td>
 				<ul>
@@ -27,7 +27,7 @@
 		</tr>
 		<tr>
 			<td>Masks Datadog API secrets</td>
-			<td>(?im)(^(?&gt;.*?(?:\bdatadog|dd|dogapi\b)).*)\b[a-zA-Z0-9-]{32}\b</td>
+			<td>(?im)((?:^(?&gt;.*?(?:\bdatadog|dd|dogapi\b))|\G(?!\A)).*?)\b[a-zA-Z0-9-]{32}\b</td>
 			<td>$1********</td>
 			<td>
 				<ul>

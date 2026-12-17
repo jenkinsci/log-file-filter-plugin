@@ -5,9 +5,10 @@
 		Multi-line regexes aren't supported.
 	</p>
 	<p>
-		Custom patterns are checked against 50,000-character sample lines. A warning is shown if
-		matching a sample takes longer than 100 ms or exhausts the stack; you can still save the pattern.
-		This is a heuristic check, not a guarantee of safe performance on all log output.
+		Custom patterns are checked against 50,000-character sample lines, including repeated prefixes
+		and long runs of letters, digits or spaces ending in punctuation. A warning is shown if
+		matching a sample takes longer than 100 ms or exhausts the stack. You can still save the pattern.
+		These samples cannot predict performance on every log line.
 	</p>
 
 </div>
