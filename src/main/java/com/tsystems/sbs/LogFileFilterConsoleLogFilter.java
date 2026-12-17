@@ -33,6 +33,15 @@ public class LogFileFilterConsoleLogFilter extends ConsoleLogFilter implements S
     	if(logger == null)
     		return null;
     	
+        LogFileFilterConfig settings = config;
+        if (settings == null) {
+            // Jenkins invokes the no-argument extension for freestyle builds.
+            settings = LogFileFilterConfig.get();
+            if (!settings.isEnabledGlobally()) {
+                return logger;
+            }
+        }
+
         Charset charset;
         String displayName;
     	if (build != null) {
@@ -43,7 +52,7 @@ public class LogFileFilterConsoleLogFilter extends ConsoleLogFilter implements S
     		displayName = "LogFileFilterLogger";
     	}
     	
-        return new LogFileFilterOutputStream(logger, charset, displayName, config);
+        return new LogFileFilterOutputStream(logger, charset, displayName, settings);
     }
     
 	//Overriding this method allows filtering the logs of the slaves (master-slave communication)

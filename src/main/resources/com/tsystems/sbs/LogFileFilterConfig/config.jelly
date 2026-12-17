@@ -15,11 +15,13 @@
   
   	<f:section title="Log File Filter Global config">
   	
-  		<!-- Determines whether the console filter is applied for all projects, using global settings -->
-  		<f:entry title="Enable globally" field="enabledGlobally">
-  			<f:checkbox checked="${it.enabledGlobally}" />
-  		</f:entry>
-  		
+		<f:entry title="Enable globally for freestyle jobs and explicit logFileFilter blocks" field="enabledGlobally">
+			<f:checkbox checked="${it.enabledGlobally}" />
+		</f:entry>
+		<f:entry title="Enable globally for Pipeline jobs" field="enabledGloballyForPipeline">
+			<f:checkbox checked="${it.enabledGloballyForPipeline}" />
+		</f:entry>
+
   		<!-- Determines whether the default expression which come fixed with the plugin are enabled --> 
   		<f:entry title="Enable default regexp" field="enabledDefaultRegexp">
   			<f:checkbox checked="${it.enabledDefaultRegexp}" />
