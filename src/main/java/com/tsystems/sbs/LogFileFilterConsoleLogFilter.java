@@ -2,6 +2,7 @@ package com.tsystems.sbs;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.Serial;
 import java.io.Serializable;
 import java.nio.charset.Charset;
 
@@ -12,6 +13,7 @@ import hudson.model.Run;
 @Extension
 public class LogFileFilterConsoleLogFilter extends ConsoleLogFilter implements Serializable {
 
+	@Serial
 	private static final long serialVersionUID = 1L;
 	
 	private LogFileFilterConfig config;
@@ -31,8 +33,8 @@ public class LogFileFilterConsoleLogFilter extends ConsoleLogFilter implements S
     	if(logger == null)
     		return null;
     	
-    	Charset charset = null;
-    	String displayName = null;
+        Charset charset;
+        String displayName;
     	if (build != null) {
 	    	charset = build.getCharset();
 	    	displayName = build.getFullDisplayName();

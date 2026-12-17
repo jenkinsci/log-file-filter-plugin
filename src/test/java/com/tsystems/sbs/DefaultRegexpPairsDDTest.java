@@ -40,7 +40,6 @@ class DefaultRegexpPairsDDTest {
             Matcher matcher = regexPattern.matcher(replacedInput);
 
             while (matcher.find()) {
-                String matchedPattern = matcher.group();
                 String replacedString = replacement;
 
                 // Replace all occurrences of $n with the matched groups
@@ -55,7 +54,6 @@ class DefaultRegexpPairsDDTest {
         }
 
         String replacedInputString = replacedInput.toString();
-        System.out.println("Replaced input result: " + replacedInputString);
 
         // Test the behavior
         assertEquals(expected, replacedInputString);
@@ -79,7 +77,6 @@ class DefaultRegexpPairsDDTest {
             Matcher matcher = regexPattern.matcher(replacedInput);
 
             while (matcher.find()) {
-                String matchedPattern = matcher.group();
                 String replacedString = replacement;
 
                 // Replace all occurrences of $n with the matched groups
@@ -94,7 +91,6 @@ class DefaultRegexpPairsDDTest {
         }
 
         String replacedInputString = replacedInput.toString();
-        System.out.println("Replaced input result: " + replacedInputString);
 
         // Test the behavior
         assertEquals(expected, replacedInputString);
@@ -118,7 +114,6 @@ class DefaultRegexpPairsDDTest {
             Matcher matcher = regexPattern.matcher(replacedInput);
 
             while (matcher.find()) {
-                String matchedPattern = matcher.group();
                 String replacedString = replacement;
 
                 // Replace all occurrences of $n with the matched groups
@@ -133,7 +128,6 @@ class DefaultRegexpPairsDDTest {
         }
 
         String replacedInputString = replacedInput.toString();
-        System.out.println("Replaced input result: " + replacedInputString);
 
         // Test the behavior
         assertEquals(expected, replacedInputString);

@@ -1,5 +1,5 @@
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:d="jelly:define" xmlns:l="/lib/layout" xmlns:t="/lib/hudson" xmlns:f="/lib/form">
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:f="/lib/form">
   <!--
     This Jelly script is used to produce the global configuration option.
 
@@ -35,22 +35,22 @@
 
 		<!-- Defines the regexp patterns to filter the console logs -->
 		<f:entry title="Custom regexp pairs" field="regexpPairs">
-			<f:repeatable name="Regexp Pairs" field="regexpPairs">
-				<table width="100%">
-					<tr>
-						<td width="10%" align="right">Regexp</td>
-						<td width="30%">
-							<f:textbox field="regexp" />
-						</td>
-						
-						<td width="10%" align="right">Replacement</td>
-						<td width="30%">
-							<f:textbox field="replacement" />
-						</td>
-						<td width="20%" align="right"><f:repeatableDeleteButton/></td>
-					</tr>
-				</table>
-			</f:repeatable>
+			<st:adjunct includes="com.tsystems.sbs.LogFileFilterConfig.regexp-pairs"/>
+			<div class="log-file-filter-pairs">
+				<f:repeatable name="Regexp Pairs" field="regexpPairs">
+					<div class="log-file-filter-pair">
+						<f:entry title="Regexp" field="regexp">
+							<f:textbox checkUrl="${rootURL}/descriptorByName/com.tsystems.sbs.RegexpPair/checkRegexp"
+								checkDependsOn="" checkMethod="post" />
+						</f:entry>
+						<f:entry title="Replacement" field="replacement">
+							<f:textbox checkUrl="${rootURL}/descriptorByName/com.tsystems.sbs.RegexpPair/checkReplacement"
+								checkDependsOn="regexp" checkMethod="post" />
+						</f:entry>
+						<f:repeatableDeleteButton/>
+					</div>
+				</f:repeatable>
+			</div>
 		</f:entry>
   		
 	</f:section>

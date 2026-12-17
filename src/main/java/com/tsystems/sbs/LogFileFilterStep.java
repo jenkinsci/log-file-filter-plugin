@@ -13,6 +13,7 @@ import org.jenkinsci.plugins.workflow.steps.StepExecution;
 import org.kohsuke.stapler.DataBoundConstructor;
 
 import java.io.IOException;
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
@@ -22,6 +23,7 @@ import java.util.Set;
  */
 public class LogFileFilterStep extends Step implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = -4144901779369429596L;
 
     @DataBoundConstructor
@@ -37,6 +39,7 @@ public class LogFileFilterStep extends Step implements Serializable {
      */
     public static class Execution extends AbstractStepExecutionImpl {
 
+        @Serial
         private static final long serialVersionUID = -3589168947547448938L;
 
         protected Execution(StepContext context) {
@@ -84,7 +87,7 @@ public class LogFileFilterStep extends Step implements Serializable {
     public static class StepDescriptorImpl extends StepDescriptor {
 
         @Override
-        public String getDisplayName() {
+        public @NonNull String getDisplayName() {
             return "LogFileFilterStep";
         }
 
@@ -106,7 +109,7 @@ public class LogFileFilterStep extends Step implements Serializable {
 
 		@Override
 		public Set<? extends Class<?>> getRequiredContext() {
-			return new HashSet<Class<?>>();
+			return new HashSet<>();
 		}
 
     }
