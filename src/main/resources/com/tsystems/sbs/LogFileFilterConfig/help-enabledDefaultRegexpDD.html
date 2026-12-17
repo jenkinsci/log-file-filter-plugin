@@ -17,8 +17,8 @@
 		<!-- Table rows (regexes) -->
 		<tr>
 			<td>Masks Datadog APP secrets</td>
-			<td>(?im)((?:^(?&gt;.*?(?=d)(?:dd|dogapi\b|\bdatadog))|\G(?!\A)).*?)\b[a-zA-Z0-9-]{40}\b</td>
-			<td>$1********</td>
+			<td>(?im)(?:^((?&gt;.*?d(?:d|ogapi\b|(?&lt;=\bd)atadog)))|\G(?!\A))(.*?)\b[a-zA-Z0-9-]{40}\b</td>
+			<td>$1$2********</td>
 			<td>
 				<ul>
 					<li>"datadog key = 3c0c3965368a6b10f7640dbda46abfd2 secret= 3c0c3965368a6b10f7640dbda46abfdca981c2d3" -> <b>datadog key = ******** secret= ********</b></li>
@@ -27,8 +27,8 @@
 		</tr>
 		<tr>
 			<td>Masks Datadog API secrets</td>
-			<td>(?im)((?:^(?&gt;.*?(?=d)(?:dd|dogapi\b|\bdatadog))|\G(?!\A)).*?)\b[a-zA-Z0-9-]{32}\b</td>
-			<td>$1********</td>
+			<td>(?im)(?:^((?&gt;.*?d(?:d|ogapi\b|(?&lt;=\bd)atadog)))|\G(?!\A))(.*?)\b[a-zA-Z0-9-]{32}\b</td>
+			<td>$1$2********</td>
 			<td>
 				<ul>
 					<li>dAtAdOg token = "3c0c3965368a6b10f7640dbda46abfdc"; -> <b>dAtAdOg token = "********";</b></li>

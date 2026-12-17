@@ -27,12 +27,29 @@ public final class DefaultRegexpPairs {
                     + "(?!\\2\")[^\"\\r\\n]++\"", "\"$1********$2\"")
     );
 
-    // Commit to the first marker per line, then find the nearest key. The
-    // \G branch resumes after each key. Exclude the initial position (\A)
-    // because \G also matches there before the first successful find().
+    // Jenkins normally supplies one line at a time. With (?m), ^ also lets each
+    // embedded line start a fresh search. The dots never cross a line break.
+    //
+    // Group 1 preserves everything through the first marker. Consume the common
+    // 'd' once before testing the case-insensitive alternatives. The lookbehind
+    // checks the boundary before that 'd' only for datadog. As before, dd can
+    // occur anywhere and dogapi requires a boundary only at the end.
+    //
+    // Keep the search anchored and atomic (?>...). Otherwise a line with many
+    // occurrences of "dd" and no key can trigger a scan of the remaining text
+    // for every marker, making the cost quadratic.
+    //
+    // After a key, \G resumes at the end of the last match. (?!\A) prevents
+    // \G from bypassing the marker check at the start of the input. Group 1
+    // is empty in the replacement on this path. Group 2 preserves the text
+    // up to the nearest key, so $1$2 restores everything except the key.
+    private static final String DATADOG_PREFIX =
+            "(?im)(?:^((?>.*?d(?:d|ogapi\\b|(?<=\\bd)atadog)))|\\G(?!\\A))(.*?)";
+
+    // Match API keys first to preserve precedence when hyphenated keys overlap.
     private static final List<RegexpPair> DEFAULT_REGEXES_DD = List.of(
-            new RegexpPair("(?im)((?:^(?>.*?(?=d)(?:dd|dogapi\\b|\\bdatadog))|\\G(?!\\A)).*?)\\b[a-zA-Z0-9-]{32}\\b", "$1********"), // Datadog RegExp MASKING API KEY
-            new RegexpPair("(?im)((?:^(?>.*?(?=d)(?:dd|dogapi\\b|\\bdatadog))|\\G(?!\\A)).*?)\\b[a-zA-Z0-9-]{40}\\b", "$1********") // Datadog RegExp MASKING APP KEY
+            new RegexpPair(DATADOG_PREFIX + "\\b[a-zA-Z0-9-]{32}\\b", "$1$2********"),
+            new RegexpPair(DATADOG_PREFIX + "\\b[a-zA-Z0-9-]{40}\\b", "$1$2********")
     );
 
     public static List<RegexpPair> getDefaultRegexes() {

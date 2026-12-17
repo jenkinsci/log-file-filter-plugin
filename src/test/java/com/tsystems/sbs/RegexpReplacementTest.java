@@ -119,6 +119,14 @@ class RegexpReplacementTest {
     }
 
     @Test
+    void datadogContinuationPreservesTextAndStopsAtLineBreaks() {
+        String key = "a".repeat(32);
+        String input = "prefix DaTaDoG: " + key + " / next=" + key + "\r" + key + "\rDD " + key;
+        assertEquals("prefix DaTaDoG: ******** / next=********\r" + key + "\rDD ********",
+                filter(input, DefaultRegexpPairs.getDefaultRegexesDD()));
+    }
+
+    @Test
     void requiresDatadogMarkerAndExactKeyLength() {
         String key = "a".repeat(32);
         String prefix = key + " DD " + key + "a " + "b".repeat(39) + " ";
