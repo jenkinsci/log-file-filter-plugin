@@ -1,6 +1,7 @@
 package com.tsystems.sbs;
 
 import hudson.util.PersistedList;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
@@ -73,16 +74,26 @@ class LogFileFilterRestartTest {
             var legacyRules = new PersistedList<RegexpPair>(config);
             legacyRules.add(new RegexpPair("token=\\S+", "token=hidden"));
             config.setRegexpPairs(legacyRules);
+
+            // Older installations have no global Pipeline switch in their configuration.
+            var file = jenkins.jenkins.getRootDir().toPath().resolve(LogFileFilterConfig.class.getName() + ".xml");
+            String xml = Files.readString(file);
+            String setting = "<enabledGloballyForPipeline>false</enabledGloballyForPipeline>";
+            assertTrue(xml.contains(setting));
+            Files.writeString(file, xml.replace(setting, ""));
         });
         sessions.then(jenkins -> {
+            assertFalse(LogFileFilterConfig.get().isEnabledGloballyForPipeline());
             var job = jenkins.createProject(WorkflowJob.class, "upgrade");
             job.setDefinition(new CpsFlowDefinition("""
+                    echo 'outside password=plain'
                     logFileFilter {
                         sleep 1
                         echo 'password=example token=sample'
                     }
                     """, true));
             var build = jenkins.buildAndAssertSuccess(job);
+            jenkins.assertLogContains("outside password=plain", build);
             jenkins.assertLogContains("password=******** token=hidden", build);
         });
     }

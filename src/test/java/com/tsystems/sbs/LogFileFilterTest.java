@@ -1,5 +1,6 @@
 package com.tsystems.sbs;
 
+import hudson.model.Result;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -160,6 +161,9 @@ class LogFileFilterTest {
 
         LogFileFilterConfig.get().setEnabledGlobally(true);
         assertUnfilteredPipeline(jenkins, job);
+
+        LogFileFilterConfig.get().setEnabledGloballyForPipeline(true);
+        assertUnfilteredPipeline(jenkins, job);
     }
 
     private void assertUnfilteredPipeline(JenkinsRule jenkins, WorkflowJob job) throws Exception {
@@ -210,12 +214,16 @@ class LogFileFilterTest {
                 echo 'before marker password=first'
                 logFileFilter {
                     echo 'inside marker password=secret'
+                    logFileFilter {
+                        echo 'nested marker password=inner'
+                    }
                 }
                 echo 'after marker password=last'
                 """, true));
 
         assertFilteredOnce(jenkins, job);
         config.setEnabledGlobally(true);
+        jenkins.assertLogContains("marker! password=********", jenkins.buildAndAssertSuccess(freestyle));
         assertFilteredOnce(jenkins, job);
 
         config.setEnabledGloballyForPipeline(false);
@@ -230,9 +238,80 @@ class LogFileFilterTest {
         var build = jenkins.buildAndAssertSuccess(job);
         jenkins.assertLogContains("before marker! password=********", build);
         jenkins.assertLogContains("inside marker! password=********", build);
+        jenkins.assertLogContains("nested marker! password=********", build);
         jenkins.assertLogContains("after marker! password=********", build);
         jenkins.assertLogNotContains("marker!!", build);
         jenkins.assertLogNotContains("password=secret", build);
+    }
+
+    @Test
+    void globalPipelineFiltersAgentOutput(JenkinsRule jenkins) throws Exception {
+        var agent = jenkins.createOnlineSlave();
+        var job = globalPipeline(jenkins, """
+                node('%s') {
+                    if (isUnix()) {
+                        sh 'echo agent password=remote'
+                    } else {
+                        bat '@echo agent password=remote'
+                    }
+                }
+                """.formatted(agent.getNodeName()));
+        var build = jenkins.buildAndAssertSuccess(job);
+        jenkins.assertLogContains("agent password=********", build);
+        jenkins.assertLogNotContains("password=remote", build);
+    }
+
+    @Test
+    void globalPipelineFiltersParallelBranches(JenkinsRule jenkins) throws Exception {
+        var job = globalPipeline(jenkins, """
+                parallel left: {
+                    echo 'left password=one'
+                    sleep 1
+                    echo 'resumed password=two'
+                }, right: {
+                    echo 'right password=three'
+                }
+                """);
+        var build = jenkins.buildAndAssertSuccess(job);
+        jenkins.assertLogContains("left password=********", build);
+        jenkins.assertLogContains("resumed password=********", build);
+        jenkins.assertLogContains("right password=********", build);
+        jenkins.assertLogNotContains("password=one", build);
+        jenkins.assertLogNotContains("password=two", build);
+        jenkins.assertLogNotContains("password=three", build);
+    }
+
+    @Test
+    void globalPipelineRemovesWholeLines(JenkinsRule jenkins) throws Exception {
+        LogFileFilterConfig.get().setRegexpPairs(new ArrayList<>(List.of(new RegexpPair("discard me", ""))));
+        var job = globalPipeline(jenkins, """
+                echo '''keep first\ndiscard me\nkeep last'''
+                """);
+        var build = jenkins.buildAndAssertSuccess(job);
+        jenkins.assertLogContains("keep first\nkeep last", build);
+        jenkins.assertLogNotContains("discard me", build);
+    }
+
+    @Test
+    void globalPipelineFiltersFailedBuild(JenkinsRule jenkins) throws Exception {
+        var job = globalPipeline(jenkins, """
+                echo 'before failure password=first'
+                error 'failed password=second'
+                """);
+        var build = jenkins.assertBuildStatus(Result.FAILURE, job.scheduleBuild2(0).get());
+        jenkins.assertLogContains("before failure password=********", build);
+        jenkins.assertLogContains("failed password=********", build);
+        jenkins.assertLogNotContains("password=first", build);
+        jenkins.assertLogNotContains("password=second", build);
+    }
+
+    private WorkflowJob globalPipeline(JenkinsRule jenkins, String script) throws Exception {
+        var config = LogFileFilterConfig.get();
+        config.setEnabledGloballyForPipeline(true);
+        config.setEnabledDefaultRegexp(true);
+        var job = jenkins.createProject(WorkflowJob.class, "global");
+        job.setDefinition(new CpsFlowDefinition(script, true));
+        return job;
     }
 
     @Test
