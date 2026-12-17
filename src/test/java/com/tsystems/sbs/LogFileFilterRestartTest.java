@@ -21,19 +21,29 @@ class LogFileFilterRestartTest {
 
     @Test
     void pipelineKeepsFilteringAcrossJenkinsRestart() throws Throwable {
+        checkFilteringAcrossRestart(false);
+    }
+
+    @Test
+    void globalPipelineFilteringSurvivesRestartWithoutWrapper() throws Throwable {
+        checkFilteringAcrossRestart(true);
+    }
+
+    private void checkFilteringAcrossRestart(boolean globalPipeline) throws Throwable {
         sessions.then(jenkins -> {
             LogFileFilterConfig config = LogFileFilterConfig.get();
-            config.setEnabledGlobally(true);
+            config.setEnabledGlobally(!globalPipeline);
+            config.setEnabledGloballyForPipeline(globalPipeline);
             config.setRegexpPairs(new ArrayList<>(List.of(new RegexpPair("token=\\S+", "token=hidden"))));
 
             var job = jenkins.createProject(WorkflowJob.class, "restart");
-            job.setDefinition(new CpsFlowDefinition("""
-                    logFileFilter {
-                        echo 'before token=first'
-                        waitUntil { currentBuild.description == 'continue' }
-                        echo 'after token=second'
-                    }
-                    """, true));
+            String script = """
+                    echo 'before token=first'
+                    waitUntil { currentBuild.description == 'continue' }
+                    echo 'after token=second'
+                    """;
+            job.setDefinition(new CpsFlowDefinition(
+                    globalPipeline ? script : "logFileFilter {\n" + script + "}", true));
             var scheduled = job.scheduleBuild2(0);
             assertNotNull(scheduled);
             var build = scheduled.waitForStart();

@@ -39,9 +39,20 @@ public class LogFileFilterConfig extends GlobalConfiguration implements Serializ
     }
 
     /**
-     * Determines whether the plugin is enabled globally for ALL BUILDS.
+     * Enables freestyle filtering and the original logFileFilter step.
      */
     private boolean enabledGlobally;
+    private boolean enabledGloballyForPipeline;
+
+    public boolean isEnabledGloballyForPipeline() {
+        return enabledGloballyForPipeline;
+    }
+
+    @DataBoundSetter
+    public void setEnabledGloballyForPipeline(boolean enabledGloballyForPipeline) {
+        this.enabledGloballyForPipeline = enabledGloballyForPipeline;
+        save();
+    }
 
     /**
      * Determines whether the regexp replacements which come fixed with the plugin are enabled.

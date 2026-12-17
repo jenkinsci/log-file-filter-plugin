@@ -10,11 +10,14 @@ This plugin allows filtering Jenkins' console output by means of regular express
 
 To define a custom filter, go to the Jenkins global settings and add a new entry in the "Custom regexp pairs" setting. The regexes follow the conventions explained in [the Java "Pattern" class](https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html#sum).
 
-To disable the filtering, just uncheck the "Enable globally" checkbox in the global settings. Note that not even the default regexp will work.
-
 # Configuring the plugin
 
-Note that the filtering is applied to all projects.
+Both settings use the same default and custom rules.
+
+- **Enable globally for freestyle jobs and explicit logFileFilter blocks** preserves the behavior of the original **Enable globally** setting.
+- **Enable globally for Pipeline jobs** filters Pipeline logs without requiring Jenkinsfile changes. This option is off by default, including after an upgrade.
+
+Select both to filter both job types. Clear both to disable filtering without losing your rules.
 
 ![Global configuration](readmeImages/globalConfig.png "Global configuration")
 
@@ -25,7 +28,9 @@ Note that the filtering is applied to all projects.
 
 # Pipeline usage
 
-To enable the log file filter inside a pipeline, simply surround the code with the logFileFilter call:
+When global Pipeline filtering is enabled, existing `logFileFilter` blocks run the same rules only once.
+
+To filter selected parts of a Pipeline, enable the first option only and wrap those steps in `logFileFilter` as shown below.
 
 ```groovy
 ...

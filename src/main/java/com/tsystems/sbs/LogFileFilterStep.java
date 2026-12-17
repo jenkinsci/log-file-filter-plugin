@@ -12,7 +12,6 @@ import org.jenkinsci.plugins.workflow.steps.StepDescriptor;
 import org.jenkinsci.plugins.workflow.steps.StepExecution;
 import org.kohsuke.stapler.DataBoundConstructor;
 
-import java.io.IOException;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.HashSet;
@@ -55,20 +54,15 @@ public class LogFileFilterStep extends Step implements Serializable {
         @Override
         public boolean start() throws Exception {
             StepContext context = getContext();
-            context.newBodyInvoker().
-            	withContext(createConsoleLogFilter(context)).
-            	withCallback(BodyExecutionCallback.wrap(context)).
-            	start();
-            return false;
-        }
-
-        private ConsoleLogFilter createConsoleLogFilter(StepContext context)
-                throws IOException, InterruptedException {
-            ConsoleLogFilter original = context.get(ConsoleLogFilter.class);
-            //Get the LogFileFilter configuration
+            BodyInvoker body = context.newBodyInvoker();
             LogFileFilterConfig config = LogFileFilterConfig.get();
-            ConsoleLogFilter subsequent = new LogFileFilterConsoleLogFilter(config);
-            return BodyInvoker.mergeConsoleLogFilters(original, subsequent);
+            // Preserve the original step switch, but never apply the global Pipeline rules twice.
+            if (!config.isEnabledGloballyForPipeline() && config.isEnabledGlobally()) {
+                body.withContext(BodyInvoker.mergeConsoleLogFilters(
+                        context.get(ConsoleLogFilter.class), new LogFileFilterConsoleLogFilter(config)));
+            }
+            body.withCallback(BodyExecutionCallback.wrap(context)).start();
+            return false;
         }
 
         /**

@@ -110,6 +110,7 @@ class LogFileFilterTest {
         LogFileFilterConfig config = LogFileFilterConfig.get();
         assertNotNull(config);
         assertFalse(config.isEnabledGlobally());
+        assertFalse(config.isEnabledGloballyForPipeline());
         assertFalse(config.isEnabledDefaultRegexp());
         assertFalse(config.isEnabledDefaultRegexpAWS());
         assertFalse(config.isEnabledDefaultRegexpDD());
@@ -189,10 +190,55 @@ class LogFileFilterTest {
     }
 
     @Test
+    void globalPipelineFilteringIsIndependentAndRunsOnce(JenkinsRule jenkins) throws Exception {
+        var config = LogFileFilterConfig.get();
+        config.setEnabledGloballyForPipeline(true);
+        config.setEnabledDefaultRegexp(true);
+        // A second pass would turn marker! into marker!!.
+        config.setRegexpPairs(new ArrayList<>(List.of(new RegexpPair("marker", "marker!"))));
+        jenkins.configRoundtrip();
+        assertTrue(config.isEnabledGloballyForPipeline());
+        assertFalse(config.isEnabledGlobally());
+
+        var freestyle = jenkins.createFreeStyleProject();
+        freestyle.getBuildersList().add(TestBuilder.of((build, launcher, listener) ->
+                listener.getLogger().println("marker password=plain")));
+        jenkins.assertLogContains("marker password=plain", jenkins.buildAndAssertSuccess(freestyle));
+
+        var job = jenkins.createProject(WorkflowJob.class, "global");
+        job.setDefinition(new CpsFlowDefinition("""
+                echo 'before marker password=first'
+                logFileFilter {
+                    echo 'inside marker password=secret'
+                }
+                echo 'after marker password=last'
+                """, true));
+
+        assertFilteredOnce(jenkins, job);
+        config.setEnabledGlobally(true);
+        assertFilteredOnce(jenkins, job);
+
+        config.setEnabledGloballyForPipeline(false);
+        config.setEnabledGlobally(false);
+        var build = jenkins.buildAndAssertSuccess(job);
+        jenkins.assertLogContains("before marker password=first", build);
+        jenkins.assertLogContains("inside marker password=secret", build);
+        jenkins.assertLogContains("after marker password=last", build);
+    }
+
+    private void assertFilteredOnce(JenkinsRule jenkins, WorkflowJob job) throws Exception {
+        var build = jenkins.buildAndAssertSuccess(job);
+        jenkins.assertLogContains("before marker! password=********", build);
+        jenkins.assertLogContains("inside marker! password=********", build);
+        jenkins.assertLogContains("after marker! password=********", build);
+        jenkins.assertLogNotContains("marker!!", build);
+        jenkins.assertLogNotContains("password=secret", build);
+    }
+
+    @Test
     void masksSplitWritesAndFinalLineWithoutNewline(JenkinsRule jenkins) throws Exception {
         var config = jenkins.jenkins.getDescriptorByType(LogFileFilterConfig.class);
         assertNotNull(config);
-        config.setEnabledGlobally(true);
         config.setEnabledDefaultRegexp(true);
 
         var output = new ByteArrayOutputStream();
