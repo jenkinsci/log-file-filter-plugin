@@ -345,13 +345,13 @@ class LogFileFilterTest {
         config.setRegexpPairs(new ArrayList<>(List.of(new RegexpPair("token=\\S+", "token=hidden"))));
 
         String input = "https://user:secret@example.com password=secret AWS_KEY=secret DD "
-                + "a".repeat(32) + " token=secret " + "b".repeat(40) + " " + "c".repeat(32) + " end\\n";
+                + "a".repeat(32) + " token=secret " + "b".repeat(40) + " " + "c".repeat(32) + " end\n";
         var output = new ByteArrayOutputStream();
         try (var stream = new LogFileFilterOutputStream(output, StandardCharsets.UTF_8, "test", config)) {
             stream.write(input.getBytes(StandardCharsets.UTF_8));
+            assertEquals("https://user:********@example.com password=******** AWS_KEY=******** DD "
+                    + "******** token=hidden ******** ******** end\n", output.toString(StandardCharsets.UTF_8));
         }
-        assertEquals("https://user:********@example.com password=******** AWS_KEY=******** DD "
-                + "******** token=hidden ******** ******** end\\n", output.toString(StandardCharsets.UTF_8));
     }
 
     @Test

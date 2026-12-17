@@ -50,6 +50,32 @@ class RegexpReplacementTest {
     }
 
     @Test
+    void masksJsonValuesBeforeAwsAssignmentsConsumeTheirNames() {
+        for (String prefix : List.of("AWS_CREDENTIALS=", "aws_credentials=")) {
+            for (String quote : List.of("\"", "\\\"")) {
+                String input = prefix + "{\"SecretAccessKey\": \"secret\", \"SessionToken\": \"token\"}";
+                String expected = prefix + "******** \"********\", \"SessionToken\": \"********\"}";
+                assertEquals(expected.replace("\"", quote),
+                        filter(input.replace("\"", quote), DefaultRegexpPairs.getDefaultRegexesAWS()));
+            }
+        }
+    }
+
+    @Test
+    void masksEscapedQuotesAndBackslashesWithoutSwallowingAdjacentFields() {
+        String expected = "{\"Token\":\"********\",\"keep\":\"visible\",\"SessionToken\":\"********\"}";
+        for (String value : List.of("abc\\\"def", "\\\"", "abc\\\\", "abc\\\\\\\"def", "a\\nb\\/c")) {
+            String input = "{\"Token\":\"" + value + "\",\"keep\":\"visible\",\"SessionToken\":\"next\"}";
+            assertEquals(expected, filter(input, DefaultRegexpPairs.getDefaultRegexesAWS()));
+            assertEquals(escapeJson(expected), filter(escapeJson(input), DefaultRegexpPairs.getDefaultRegexesAWS()));
+        }
+    }
+
+    private static String escapeJson(String json) {
+        return json.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    @Test
     void skipsUnrelatedEmptyAndIncompleteJsonFields() {
         for (String line : List.of(
                 "{\"NextToken\":\"page\",\"pagination_token\":\"page\",\"Token\":null}",
@@ -83,11 +109,20 @@ class RegexpReplacementTest {
     }
 
     @Test
-    void preservesDatadogMarkerBoundariesAndApiKeyPrecedence() {
+    void preservesDatadogMarkerBoundaries() {
         String key = "a".repeat(32);
         String unmarked = "build mydatadog dogapiClient " + key;
         assertEquals(unmarked, filter(unmarked, DefaultRegexpPairs.getDefaultRegexesDD()));
-        assertEquals("DD 1234567-********", filter("DD 1234567-" + key, DefaultRegexpPairs.getDefaultRegexesDD()));
+    }
+
+    @Test
+    void masksWholeHyphenatedApplicationKeysBeforeShorterApiKeys() {
+        String api = "a".repeat(32);
+        for (String app : List.of("1234567-" + api, api + "-1234567")) {
+            assertEquals("DD ********", filter("DD " + app, DefaultRegexpPairs.getDefaultRegexesDD()));
+            assertEquals("DD ******** ******** ********",
+                    filter("DD " + api + " " + app + " " + api, DefaultRegexpPairs.getDefaultRegexesDD()));
+        }
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.tsystems.sbs;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -43,6 +44,16 @@ class RegexpPerformanceTest {
     void repeatedPrefixesWithoutCredentials(RegexpPair pair) {
         for (String prefix : List.of("AWS_", "aws_", "\"AccessKeyId\": ", "added ", "DD=", "dogapi ")) {
             checkPerformance(pair, prefix.repeat(INPUT_LENGTH / prefix.length()), prefix);
+        }
+    }
+
+    @Test
+    void longJsonEscapeRunsWithAndWithoutClosingQuotes() {
+        String prefix = "\"Token\":\"";
+        String unfinished = prefix + "\\\"".repeat(INPUT_LENGTH / 2);
+        for (RegexpPair pair : DefaultRegexpPairs.getDefaultRegexesAWS()) {
+            checkPerformance(pair, unfinished, prefix);
+            checkPerformance(pair, unfinished + "\"", prefix);
         }
     }
 
