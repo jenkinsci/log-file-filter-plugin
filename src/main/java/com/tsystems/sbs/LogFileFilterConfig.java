@@ -1,12 +1,13 @@
 package com.tsystems.sbs;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
-import hudson.util.PersistedList;
 import jenkins.model.GlobalConfiguration;
 import org.kohsuke.stapler.DataBoundSetter;
-import edu.umd.cs.findbugs.annotations.SuppressWarnings;
 
+import java.io.Serial;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -20,6 +21,7 @@ import java.util.logging.Logger;
 @Extension
 public class LogFileFilterConfig extends GlobalConfiguration implements Serializable {
 
+    @Serial
 	private static final long serialVersionUID = 5850114662289551496L;
 
 	private static final Logger LOGGER = Logger.getLogger(LogFileFilterConfig.class.getName());
@@ -51,11 +53,13 @@ public class LogFileFilterConfig extends GlobalConfiguration implements Serializ
     /**
      * Represents the custom regexp pairs specified by the user in the global settings.
      */
-    private List<RegexpPair> regexpPairs = new PersistedList<>(this);
+    private List<RegexpPair> regexpPairs = new ArrayList<>();
 
-    @SuppressWarnings("MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR")
+    @SuppressFBWarnings("MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR")
     public LogFileFilterConfig() {
         load();
+        // Older settings may contain a PersistedList, which Pipeline cannot serialize.
+        regexpPairs = new ArrayList<>(regexpPairs);
     }
 
     public boolean isEnabledGlobally() {

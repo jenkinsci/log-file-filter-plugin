@@ -29,9 +29,6 @@ public class LogFileFilterOutputStream extends LineTransformationOutputStream {
     private final Charset charset;
     //Global settings
     private final boolean isEnabledGlobally;
-    private final boolean isEnabledDefaultRegexp;
-    private final boolean isEnabledDefaultRegexpAWS;
-    private final boolean isEnabledDefaultRegexpDD;
     private final List<RegexpPair> defaultRegexpPairs;
     private final List<RegexpPair> customRegexpPairs;
     private final String jobName;
@@ -45,26 +42,23 @@ public class LogFileFilterOutputStream extends LineTransformationOutputStream {
         this.charset = charset;
         
         if (config == null) {
-        	LOGGER.log(Level.WARNING, "LogFileFilter config not found! Retrieving it now.");
+        	LOGGER.log(Level.FINE, "Loading global Log File Filter configuration.");
         	config = LogFileFilterConfig.get();
         }
 
 		isEnabledGlobally = config.isEnabledGlobally();
-        isEnabledDefaultRegexp = config.isEnabledDefaultRegexp();
-        isEnabledDefaultRegexpAWS = config.isEnabledDefaultRegexpAWS();
-        isEnabledDefaultRegexpDD = config.isEnabledDefaultRegexpDD();
 
         if (isEnabledGlobally) {
             // Load regexes
             customRegexpPairs = config.getRegexpPairs();
             defaultRegexpPairs = new ArrayList<>();
-            if (isEnabledDefaultRegexp) {
+            if (config.isEnabledDefaultRegexp()) {
                 defaultRegexpPairs.addAll(DefaultRegexpPairs.getDefaultRegexes());
             }
-            if (isEnabledDefaultRegexpAWS) {
+            if (config.isEnabledDefaultRegexpAWS()) {
                 defaultRegexpPairs.addAll(DefaultRegexpPairs.getDefaultRegexesAWS());
             }
-            if (isEnabledDefaultRegexpDD) {
+            if (config.isEnabledDefaultRegexpDD()) {
                 defaultRegexpPairs.addAll(DefaultRegexpPairs.getDefaultRegexesDD());
             }
 
@@ -73,8 +67,8 @@ public class LogFileFilterOutputStream extends LineTransformationOutputStream {
                 LOGGER.log(Level.CONFIG, pair.toString());
             }
         } else {
-            customRegexpPairs = Collections.<RegexpPair>emptyList();
-            defaultRegexpPairs = Collections.<RegexpPair>emptyList();
+            customRegexpPairs = Collections.emptyList();
+            defaultRegexpPairs = Collections.emptyList();
         }
     }
 
@@ -94,8 +88,7 @@ public class LogFileFilterOutputStream extends LineTransformationOutputStream {
         boolean changed = false;
         
         if (isEnabledGlobally) {
-            final String inputLine = new String(bytes, 0, len, charset);
-            String line = inputLine;
+            String line = new String(bytes, 0, len, charset);
 
             for (RegexpPair regexpPair : defaultRegexpPairs) {
                 String newLine = filterLine(line, regexpPair);
