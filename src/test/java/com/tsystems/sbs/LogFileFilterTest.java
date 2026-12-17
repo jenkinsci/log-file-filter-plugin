@@ -4,6 +4,8 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import org.htmlunit.html.DomElement;
+import org.htmlunit.html.HtmlTextInput;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.junit.jupiter.api.Test;
@@ -19,15 +21,88 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @WithJenkins
 class LogFileFilterTest {
     @Test
-    void customRegexpValidationTargetsTheDescriptor(JenkinsRule jenkins) throws Exception {
+    void customRegexpValidationReturnsFeedback(JenkinsRule jenkins) throws Exception {
         LogFileFilterConfig.get().setRegexpPairs(new ArrayList<>(List.of(new RegexpPair("abc", "hidden"))));
         try (var client = jenkins.createWebClient()) {
             var page = client.goTo("configure");
-            var url = page.executeJavaScript(
-                    "document.querySelector('input[name=\"_.regexp\"][value=\"abc\"]').targetUrl()")
-                    .getJavaScriptResult().toString();
-            assertTrue(url.endsWith("/descriptorByName/com.tsystems.sbs.RegexpPair/checkRegexp?value=abc"), url);
+            HtmlTextInput field = page.querySelector("input[name=\"_.regexp\"][value=\"abc\"]");
+            assertNotNull(field);
+            client.waitForBackgroundJavaScript(5000);
+
+            changeField(client, field, "[");
+            var invalid = validationFeedback(field);
+            assertTrue(invalid.contains("Invalid regular expression"), invalid);
+            changeField(client, field, "(\\S*)PASSWORD=\\S*");
+            var warning = validationFeedback(field);
+            assertTrue(warning.contains("You can still save it."), warning);
+            changeField(client, field, "abc");
+            assertEquals("", validationFeedback(field));
         }
+    }
+
+    @Test
+    void replacementValidationFollowsTheRegexpInItsOwnPair(JenkinsRule jenkins) throws Exception {
+        LogFileFilterConfig.get().setRegexpPairs(new ArrayList<>(List.of(
+                new RegexpPair("(?<word>abc)", "hidden"), new RegexpPair("def", "second"))));
+        try (var client = jenkins.createWebClient()) {
+            var page = client.goTo("configure");
+            HtmlTextInput regexp = page.querySelector("input[name=\"_.regexp\"][value=\"(?<word>abc)\"]");
+            HtmlTextInput replacement = page.querySelector("input[name=\"_.replacement\"][value=\"hidden\"]");
+            HtmlTextInput otherReplacement = page.querySelector("input[name=\"_.replacement\"][value=\"second\"]");
+            assertNotNull(regexp);
+            assertNotNull(replacement);
+            assertNotNull(otherReplacement);
+            client.waitForBackgroundJavaScript(5000);
+
+            changeField(client, replacement, "$7");
+            var missingGroup = validationFeedback(replacement);
+            assertTrue(missingGroup.contains("group 7"), missingGroup);
+            assertTrue(missingGroup.contains("1 capturing group"), missingGroup);
+            assertEquals("", validationFeedback(regexp));
+            assertEquals("", validationFeedback(otherReplacement));
+
+            changeField(client, replacement, "\\1");
+            var hint = validationFeedback(replacement);
+            assertTrue(hint.contains("Did you mean $1?"), hint);
+
+            for (String value : List.of("$0", "$10", "${word}", "\\$7", "\\\\1")) {
+                changeField(client, replacement, value);
+                assertEquals("", validationFeedback(replacement), value);
+            }
+            for (String value : List.of("${missing}", "$", "\\")) {
+                changeField(client, replacement, value);
+                assertTrue(validationFeedback(replacement).contains("Invalid replacement"), value);
+            }
+
+            changeField(client, replacement, "$1");
+            assertEquals("", validationFeedback(replacement));
+            changeField(client, regexp, "abc");
+            assertTrue(validationFeedback(replacement).contains("0 capturing groups"));
+            assertEquals("", validationFeedback(otherReplacement));
+
+            changeField(client, replacement, "\\1");
+            var literalDigit = validationFeedback(replacement);
+            assertTrue(literalDigit.contains("There is no capturing group 1"), literalDigit);
+            assertFalse(literalDigit.contains("Did you mean"), literalDigit);
+
+            changeField(client, replacement, "$0");
+            jenkins.submit(page.getFormByName("config"));
+            var savedPairs = LogFileFilterConfig.get().getRegexpPairs();
+            assertEquals(List.of("abc", "def"), savedPairs.stream().map(RegexpPair::getRegexp).toList());
+            assertEquals(List.of("$0", "second"), savedPairs.stream().map(RegexpPair::getReplacement).toList());
+        }
+    }
+
+    private void changeField(JenkinsRule.WebClient client, HtmlTextInput field, String value) {
+        field.setValue(value);
+        field.fireEvent("change");
+        client.waitForBackgroundJavaScript(5000);
+    }
+
+    private String validationFeedback(HtmlTextInput field) {
+        DomElement entry = field.getFirstByXPath(
+                "ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' jenkins-form-item ')][1]");
+        return entry.querySelector(".validation-error-area").getTextContent();
     }
 
     @Test

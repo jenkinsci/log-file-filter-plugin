@@ -37,9 +37,7 @@ class RegexpPerformanceTest {
 
             assertTimeoutPreemptively(MAX_EXECUTION_TIME, () -> {
                 Matcher matcher = pair.getCompiledRegexp().matcher(input);
-                if (matcher.find()) {
-                    matcher.replaceAll(pair.getReplacement());
-                }
+                return matcher.find() ? matcher.replaceAll(pair.getReplacement()) : input;
             }, () -> "Pattern " + pair.getRegexp() + " exceeded " + MAX_EXECUTION_TIME
                     + " on " + INPUT_LENGTH + " characters with prefix '" + prefix + "'");
         }

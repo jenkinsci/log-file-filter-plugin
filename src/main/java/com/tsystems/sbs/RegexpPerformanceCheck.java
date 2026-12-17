@@ -1,12 +1,13 @@
 package com.tsystems.sbs;
 
+import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.util.FormValidation;
 
+import java.io.Serial;
 import java.time.Duration;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 final class RegexpPerformanceCheck {
@@ -18,7 +19,7 @@ final class RegexpPerformanceCheck {
             "AWS_ACCESS_KEY_ID=", "aws_secret_access_key=", "datadog=", "dd=", "dogapi=",
             "PASSWORD=", "Authorization: ", "Authorization: Basic ", "Authorization: [Basic ")
             .map(prefix -> prefix + "a".repeat(INPUT_LENGTH - prefix.length()))
-            .collect(Collectors.toUnmodifiableList());
+            .toList();
 
     private RegexpPerformanceCheck() {
     }
@@ -77,19 +78,20 @@ final class RegexpPerformanceCheck {
         }
 
         @Override
-        public CharSequence subSequence(int start, int end) {
+        public @NonNull CharSequence subSequence(int start, int end) {
             checkDeadline();
             return new TimedCharSequence(value.substring(start, end), deadline);
         }
 
         @Override
-        public String toString() {
+        public @NonNull String toString() {
             checkDeadline();
             return value;
         }
     }
 
     private static final class MatchTimeoutException extends RuntimeException {
+        @Serial
         private static final long serialVersionUID = 1L;
     }
 }
