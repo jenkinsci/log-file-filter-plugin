@@ -317,6 +317,21 @@ class LogFileFilterTest {
     }
 
     @Test
+    void awsCheckboxControlsJsonMasking(JenkinsRule jenkins) throws Exception {
+        var config = jenkins.jenkins.getDescriptorByType(LogFileFilterConfig.class);
+        config.setEnabledGlobally(true);
+        String line = "{\"Token\":\"example\"}\n";
+        var output = new ByteArrayOutputStream();
+        for (boolean enabled : List.of(false, true)) {
+            config.setEnabledDefaultRegexpAWS(enabled);
+            try (var stream = new LogFileFilterOutputStream(output, StandardCharsets.UTF_8, "test", config)) {
+                stream.write(line.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        assertEquals(line + "{\"Token\":\"********\"}\n", output.toString(StandardCharsets.UTF_8));
+    }
+
+    @Test
     void masksMultipleDefaultAndCustomCredentialsOnOneLine(JenkinsRule jenkins) throws Exception {
         var config = jenkins.jenkins.getDescriptorByType(LogFileFilterConfig.class);
         config.setEnabledGlobally(true);

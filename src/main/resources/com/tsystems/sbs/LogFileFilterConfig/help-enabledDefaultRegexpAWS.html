@@ -23,4 +23,7 @@
 			<td>aws_secret_access_key=example → aws_secret_access_key=********</td>
 		</tr>
 	</table>
+	<p>Also masks <code>AccessKeyId</code>, <code>SecretAccessKey</code>, <code>SessionToken</code>
+		and <code>Token</code> in plain or escaped JSON, including Ansible EC2 instance profile fields.
+		For example, <code>"Token": "example"</code> becomes <code>"Token": "********"</code>.</p>
 </div>

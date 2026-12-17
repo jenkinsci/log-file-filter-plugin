@@ -17,6 +17,47 @@ class RegexpReplacementTest {
         return input;
     }
 
+    // AWS and Ansible examples from PR #93.
+    private static final String ACCESS_KEY = "ASIAU5QBETVVXEXAMPLE";
+    private static final String SECRET = "/lD8T9bXuZUW/F/8MutOB1vDXK2uG/gNHUe/d8bG";
+    private static final String TOKEN = "Z1XKqTnKIHd7eLJhBZb9QWVcG0Rj3f8z1uYgO4Xm6vNiD5F7cM9pA";
+
+    @Test
+    void masksAnsibleInstanceProfileJsonWithoutChangingFieldNames() {
+        String line = """
+                log message with json {"ansible_ec2_iam_security_credentials_instance_profiles_accesskeyid": "%s",\
+                "ansible_ec2_iam_security_credentials_instance_profiles_secretaccesskey": "%s",\
+                "ansible_ec2_iam_security_credentials_instance_profiles_token":"%s"}""";
+        assertEquals(line.formatted("********", "********", "********"),
+                filter(line.formatted(ACCESS_KEY, SECRET, TOKEN), DefaultRegexpPairs.getDefaultRegexesAWS()));
+    }
+
+    @Test
+    void masksEscapedAwsJsonWithoutChangingQuotesOrSpacing() {
+        String line = """
+                log message with escaped json {\\"AccessKeyId\\" : \\"%s\\", \\"SecretAccessKey\\" : \\"%s\\",\\"Token\\" : \\"%s\\"}""";
+        assertEquals(line.formatted("********", "********", "********"),
+                filter(line.formatted(ACCESS_KEY, SECRET, TOKEN), DefaultRegexpPairs.getDefaultRegexesAWS()));
+    }
+
+    @Test
+    void masksAssumeRoleCredentialsAlongsideShellAssignments() {
+        String line = """
+                AWS_KEY=example {"Credentials":{"AccessKeyId":"%s","SecretAccessKey":"%s","SessionToken":"%s",\
+                "Expiration":"2026-01-01T00:00:00Z"}}""";
+        assertEquals(line.replace("AWS_KEY=example", "AWS_KEY=********").formatted("********", "********", "********"),
+                filter(line.formatted(ACCESS_KEY, SECRET, TOKEN), DefaultRegexpPairs.getDefaultRegexesAWS()));
+    }
+
+    @Test
+    void skipsUnrelatedEmptyAndIncompleteJsonFields() {
+        for (String line : List.of(
+                "{\"NextToken\":\"page\",\"pagination_token\":\"page\",\"Token\":null}",
+                "{\"Token\":\"\"}", "{\\\"Token\\\":\\\"\\\"}", "{\"AccessKeyId\":\"unfinished")) {
+            assertEquals(line, filter(line, DefaultRegexpPairs.getDefaultRegexesAWS()));
+        }
+    }
+
     @Test
     void masksAwsShellAssignmentsAndPreservesCommand() {
         String input = "+ AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE AWS_SECRET_ACCESS_KEY=example/key+1 "

@@ -30,7 +30,7 @@ class RegexpPerformanceTest {
     void testLongInputWithoutWhitespace(RegexpPair pair) {
         for (String prefix : List.of(
                 "", "https://", "https://user:", "https://user:password@",
-                "AWS_ACCESS_KEY_ID=", "aws_secret_access_key=", "datadog=", "dd=", "dogapi=", "Authorization: ",
+                "AWS_ACCESS_KEY_ID=", "aws_secret_access_key=", "\"SessionToken\":\"", "datadog=", "dd=", "dogapi=", "Authorization: ",
                 "Authorization: Basic ", "Authorization: [Basic ")) {
             String input = prefix + "a".repeat(INPUT_LENGTH - prefix.length());
 
@@ -41,7 +41,7 @@ class RegexpPerformanceTest {
     @ParameterizedTest(name = "{index}: {0}")
     @MethodSource("regexpPairs")
     void repeatedPrefixesWithoutCredentials(RegexpPair pair) {
-        for (String prefix : List.of("AWS_", "aws_", "added ", "DD=", "dogapi ")) {
+        for (String prefix : List.of("AWS_", "aws_", "\"AccessKeyId\": ", "added ", "DD=", "dogapi ")) {
             checkPerformance(pair, prefix.repeat(INPUT_LENGTH / prefix.length()), prefix);
         }
     }

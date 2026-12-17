@@ -19,7 +19,12 @@ public final class DefaultRegexpPairs {
     // prefix so repeated prefixes cannot cause rescans of the entire name.
     private static final List<RegexpPair> DEFAULT_REGEXES_AWS = List.of(
             new RegexpPair("AWS_((?:(?!AWS_[a-zA-Z_])[a-zA-Z_])++=)\\S++", "AWS_$1********"),
-            new RegexpPair("aws_((?:(?!aws_[a-zA-Z_])[a-zA-Z_])++=)\\S++", "aws_$1********")
+            new RegexpPair("aws_((?:(?!aws_[a-zA-Z_])[a-zA-Z_])++=)\\S++", "aws_$1********"),
+            // Start at the key's opening quote. Group 2 keeps the same quote escaping
+            // for plain JSON and JSON embedded in a string, including the closing quote.
+            new RegexpPair("\"(?i)((?:ansible_ec2_iam_security_credentials_instance_profiles_)?"
+                    + "(?:AccessKeyId|SecretAccessKey|SessionToken|Token)(\\\\?)\"[ \\t]*+:[ \\t]*+\\2\")"
+                    + "(?!\\2\")[^\"\\r\\n]++\"", "\"$1********$2\"")
     );
 
     // Commit to the first marker per line, then find the nearest key. The
