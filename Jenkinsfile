@@ -5,7 +5,7 @@
 buildPlugin(
   useContainerAgent: true,
   configurations: [
-    [platform: 'linux', jdk: 25],
     [platform: 'linux', jdk: 21],
     [platform: 'windows', jdk: 17],
+    [platform: 'linux', jdk: 25, jenkins: '2.580.3'], // Jenkins LTS compatibility
 ])
