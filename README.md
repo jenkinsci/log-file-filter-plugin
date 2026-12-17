@@ -5,40 +5,44 @@ Jenkins Log File Filter Plugin
 [![Jenkins Plugins](https://img.shields.io/jenkins/plugin/v/log-file-filter)](https://plugins.jenkins.io/log-file-filter/)
 [![Jenkins Plugin installs](https://img.shields.io/jenkins/plugin/i/log-file-filter)](https://plugins.jenkins.io/log-file-filter/)
 
+Log File Filter masks or removes text from Jenkins console output using regular expressions.
 
-This plugin allows filtering Jenkins' console output by means of regular expressions. Some expressions are included by default; to see which are the default expressions go to the Jenkins global settings and click the "Enable default regexp" help icon. They can be turned off by unchecking the "Enable default regexp" checkbox.
+## Configure filtering
 
-To define a custom filter, go to the Jenkins global settings and add a new entry in the "Custom regexp pairs" setting. The regexes follow the conventions explained in [the Java "Pattern" class](https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html#sum).
+Open **Manage Jenkins → System → Log File Filter Global config**. Click the **?** beside either checkbox for help choosing which builds to filter.
 
-# Configuring the plugin
+| Enable globally for freestyle jobs and explicit `logFileFilter` blocks | Enable globally for Pipeline jobs | What gets filtered |
+| --- | --- | --- |
+| Off | Off | Nothing. Jenkins keeps your rules. |
+| On | Off | All freestyle builds and only the steps inside `logFileFilter` blocks in Pipelines |
+| Off | On | All Pipeline builds |
+| On | On | All freestyle and Pipeline builds |
 
-Both settings use the same default and custom rules.
+On upgrade, the first checkbox keeps your previous **Enable globally** setting. Global Pipeline filtering is off by default. When you enable it, existing `logFileFilter` blocks apply the rules only once.
 
-- **Enable globally for freestyle jobs and explicit logFileFilter blocks** preserves the behavior of the original **Enable globally** setting.
-- **Enable globally for Pipeline jobs** filters Pipeline logs without requiring Jenkinsfile changes. This option is off by default, including after an upgrade.
+Both options share the same rules. Select **Enable default regexp** to use the built-in rules, including password masking. Click its **?** to see the patterns and replacements. Under **Custom regexp pairs**, add a [Java regular expression](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html) and its replacement, then click **Save**.
 
-Select both to filter both job types. Clear both to disable filtering without losing your rules.
+![Jenkins 2.580.3 system settings with both help panels open and a custom token rule](readmeImages/globalConfig.png)
 
-![Global configuration](readmeImages/globalConfig.png "Global configuration")
+## Pipeline example
 
-![Global configuration](readmeImages/projectConfigWindowsBatch.png "Sample logging")
- 
-![Global configuration](readmeImages/consoleOutput.png "Console output")
-
-
-# Pipeline usage
-
-When global Pipeline filtering is enabled, existing `logFileFilter` blocks run the same rules only once.
-
-To filter selected parts of a Pipeline, enable the first option only and wrap those steps in `logFileFilter` as shown below.
+With global Pipeline filtering enabled, no Jenkinsfile changes are needed. This example uses the default password rule and a custom rule that replaces `token=\S+` with `token=hidden`.
 
 ```groovy
-...
+echo 'Connecting to the test server'
+echo 'password=example token=sample'
+echo 'Connection successful'
+```
+
+![Jenkins 2.580.3 console output showing the masked password and token](readmeImages/consoleOutput.png)
+
+### Filter selected steps
+
+To filter only part of a Pipeline, enable the freestyle and explicit blocks option and leave global Pipeline filtering off. Wrap the steps you want to filter in `logFileFilter`.
+
+```groovy
 logFileFilter {
-    ...
-  echo 'This is a filtered SECRET'
-    ...
+    echo 'password=example'  // Prints password=********
 }
-echo 'Log file filter is not active here SECRET'
-...
+echo 'token=sample'          // Prints token=sample unchanged
 ```
