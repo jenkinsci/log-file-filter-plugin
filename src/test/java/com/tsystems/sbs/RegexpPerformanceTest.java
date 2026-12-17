@@ -6,14 +6,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
 
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class RegexpPerformanceTest {
 
     private static final int INPUT_LENGTH = 50_000;
-    private static final Duration MAX_EXECUTION_TIME = Duration.ofSeconds(100);
+    private static final Duration MAX_EXECUTION_TIME = Duration.ofSeconds(1);
 
     static List<RegexpPair> regexpPairs() {
         List<RegexpPair> pairs = new ArrayList<>();
@@ -35,11 +34,21 @@ class RegexpPerformanceTest {
                 "Authorization: Basic ", "Authorization: [Basic ")) {
             String input = prefix + "a".repeat(INPUT_LENGTH - prefix.length());
 
-            assertTimeoutPreemptively(MAX_EXECUTION_TIME, () -> {
-                Matcher matcher = pair.getCompiledRegexp().matcher(input);
-                return matcher.find() ? matcher.replaceAll(pair.getReplacement()) : input;
-            }, () -> "Pattern " + pair.getRegexp() + " exceeded " + MAX_EXECUTION_TIME
-                    + " on " + INPUT_LENGTH + " characters with prefix '" + prefix + "'");
+            checkPerformance(pair, input, prefix);
         }
+    }
+
+    @ParameterizedTest(name = "{index}: {0}")
+    @MethodSource("regexpPairs")
+    void repeatedPrefixesWithoutCredentials(RegexpPair pair) {
+        for (String prefix : List.of("AWS_", "aws_", "added ", "DD=", "dogapi ")) {
+            checkPerformance(pair, prefix.repeat(INPUT_LENGTH / prefix.length()), prefix);
+        }
+    }
+
+    private static void checkPerformance(RegexpPair pair, String input, String prefix) {
+        assertTimeoutPreemptively(MAX_EXECUTION_TIME, () -> pair.replaceMatches(input),
+                () -> "Pattern " + pair.getRegexp() + " exceeded " + MAX_EXECUTION_TIME
+                        + " on " + input.length() + " characters with prefix '" + prefix + "'");
     }
 }

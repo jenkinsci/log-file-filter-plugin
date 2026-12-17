@@ -17,7 +17,7 @@
 		<!-- Table rows (regexes) -->
 		<tr>
 			<td>Masks AWS credential and token</td>
-			<td>(AWS_[a-zA-Z_]+=)(\S+)</td>
+			<td>(?&lt;![a-zA-Z_])((?&gt;[a-zA-Z_]*?AWS_)[a-zA-Z_]++=)\S++</td>
 			<td>$1********</td>
 			<td>
 				<ul>

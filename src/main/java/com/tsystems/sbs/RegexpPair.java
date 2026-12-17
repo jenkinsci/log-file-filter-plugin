@@ -64,6 +64,19 @@ public class RegexpPair extends AbstractDescribableImpl<RegexpPair> implements S
         this.replacement = replacement;
     }
 
+    /** Returns null when there is no match, so the stream can keep the original bytes. */
+    String replaceMatches(String line) {
+        Matcher matcher = compiledRegexp.matcher(line);
+        if (!matcher.find()) {
+            return null;
+        }
+        StringBuilder result = new StringBuilder(line.length());
+        do {
+            matcher.appendReplacement(result, replacement);
+        } while (matcher.find());
+        return matcher.appendTail(result).toString();
+    }
+
     public Pattern getCompiledRegexp() {
         return compiledRegexp;
     }

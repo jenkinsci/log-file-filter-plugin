@@ -17,7 +17,7 @@
 		<!-- Table rows (regexes) -->
 		<tr>
 			<td>Masks Datadog APP secrets</td>
-			<td>((?i)(\bdatadog|dd|dogapi\b).*)(\b([a-zA-Z-0-9]{40})\b)</td>
+			<td>(?im)(^(?&gt;.*?(?:\bdatadog|dd|dogapi\b)).*)\b[a-zA-Z0-9-]{40}\b</td>
 			<td>$1********</td>
 			<td>
 				<ul>
@@ -27,7 +27,7 @@
 		</tr>
 		<tr>
 			<td>Masks Datadog API secrets</td>
-			<td>((?i)(\bdatadog|dd|dogapi\b).*)(\b([a-zA-Z-0-9]{32})\b)</td>
+			<td>(?im)(^(?&gt;.*?(?:\bdatadog|dd|dogapi\b)).*)\b[a-zA-Z0-9-]{32}\b</td>
 			<td>$1********</td>
 			<td>
 				<ul>

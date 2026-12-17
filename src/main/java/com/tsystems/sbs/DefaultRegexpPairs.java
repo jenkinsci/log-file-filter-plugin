@@ -12,17 +12,21 @@ public final class DefaultRegexpPairs {
 
     private static final List<RegexpPair> DEFAULT_REGEXES = List.of(
             new RegexpPair("(https?+://[^:\\s]++):[^@\\s]++@", "$1:********@"), // Passwd URL MASKING
-            new RegexpPair("password=\\S*", "password=********") // PASSWORD MASKING
+            new RegexpPair("password=\\S*+", "password=********") // PASSWORD MASKING
     );
 
+    // Start once per run of name characters. Commit to its first AWS_ prefix,
+    // preserving any leading text so embedded names still get masked.
     private static final List<RegexpPair> DEFAULT_REGEXES_AWS = List.of(
-            new RegexpPair("(AWS_[a-zA-Z_]+=)(\\S+)", "$1********"), // AWS RegExp MASKING
-            new RegexpPair("(aws_[a-zA-Z_]+=)(\\S+)", "$1********")
+            new RegexpPair("(?<![a-zA-Z_])((?>[a-zA-Z_]*?AWS_)[a-zA-Z_]++=)\\S++", "$1********"), // AWS RegExp MASKING
+            new RegexpPair("(?<![a-zA-Z_])((?>[a-zA-Z_]*?aws_)[a-zA-Z_]++=)\\S++", "$1********")
     );
 
+    // Commit to the first marker per line. The greedy suffix selects the last
+    // key of each length without retrying the suffix for every "dd".
     private static final List<RegexpPair> DEFAULT_REGEXES_DD = List.of(
-            new RegexpPair("((?i)(\\bdatadog|dd|dogapi\\b).*)(\\b([a-zA-Z-0-9]{32})\\b)", "$1********"), // Datadog RegExp MASKING API KEY
-            new RegexpPair("((?i)(\\bdatadog|dd|dogapi\\b).*)(\\b([a-zA-Z-0-9]{40})\\b)", "$1********") // Datadog RegExp MASKING APP KEY
+            new RegexpPair("(?im)(^(?>.*?(?:\\bdatadog|dd|dogapi\\b)).*)\\b[a-zA-Z0-9-]{32}\\b", "$1********"), // Datadog RegExp MASKING API KEY
+            new RegexpPair("(?im)(^(?>.*?(?:\\bdatadog|dd|dogapi\\b)).*)\\b[a-zA-Z0-9-]{40}\\b", "$1********") // Datadog RegExp MASKING APP KEY
     );
 
     public static List<RegexpPair> getDefaultRegexes() {
