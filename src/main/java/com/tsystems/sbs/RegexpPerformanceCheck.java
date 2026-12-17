@@ -54,15 +54,7 @@ final class RegexpPerformanceCheck {
         return FormValidation.ok();
     }
 
-    private static final class TimedCharSequence implements CharSequence {
-        private final String value;
-        private final long deadline;
-
-        private TimedCharSequence(String value, long deadline) {
-            this.value = value;
-            this.deadline = deadline;
-        }
-
+    private record TimedCharSequence(String value, long deadline) implements CharSequence {
         private void checkDeadline() {
             if (System.nanoTime() - deadline >= 0) {
                 throw new MatchTimeoutException();

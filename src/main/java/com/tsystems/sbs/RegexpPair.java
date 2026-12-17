@@ -2,7 +2,7 @@ package com.tsystems.sbs;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
-import hudson.model.AbstractDescribableImpl;
+import hudson.model.Describable;
 import hudson.model.Descriptor;
 import hudson.util.FormValidation;
 import jenkins.model.Jenkins;
@@ -25,11 +25,11 @@ import java.util.regex.PatternSyntaxException;
  * @author ccapdevi
  *
  */
-public class RegexpPair extends AbstractDescribableImpl<RegexpPair> implements Serializable{
+public class RegexpPair implements Describable<RegexpPair>, Serializable {
 
     @Serial
     private static final long serialVersionUID = -5445325528650992703L;
-	private String regexp;
+    private String regexp;
     private String replacement;
     private transient Pattern compiledRegexp;
 

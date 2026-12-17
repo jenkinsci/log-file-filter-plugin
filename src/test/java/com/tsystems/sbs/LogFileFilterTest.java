@@ -287,7 +287,9 @@ class LogFileFilterTest {
     void globalPipelineRemovesWholeLines(JenkinsRule jenkins) throws Exception {
         LogFileFilterConfig.get().setRegexpPairs(new ArrayList<>(List.of(new RegexpPair("discard me", ""))));
         var job = globalPipeline(jenkins, """
-                echo '''keep first\ndiscard me\nkeep last'''
+                echo '''keep first
+                discard me
+                keep last'''
                 """);
         var build = jenkins.buildAndAssertSuccess(job);
         jenkins.assertLogContains("keep first\nkeep last", build);
@@ -300,7 +302,9 @@ class LogFileFilterTest {
                 echo 'before failure password=first'
                 error 'failed password=second'
                 """);
-        var build = jenkins.assertBuildStatus(Result.FAILURE, job.scheduleBuild2(0).get());
+        var scheduled = job.scheduleBuild2(0);
+        assertNotNull(scheduled, "Jenkins did not schedule the pipeline");
+        var build = jenkins.assertBuildStatus(Result.FAILURE, scheduled.get());
         jenkins.assertLogContains("before failure password=********", build);
         jenkins.assertLogContains("failed password=********", build);
         jenkins.assertLogNotContains("password=first", build);
