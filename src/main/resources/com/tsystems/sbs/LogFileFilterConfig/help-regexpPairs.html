@@ -4,5 +4,10 @@
 		The custom regexes follow the rules described in the Java Pattern class: <a href="https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html#sum" target="_blank">Pattern Documentation</a>.
 		Multi-line regexes aren't supported.
 	</p>
+	<p>
+		Custom patterns are checked against 50,000-character sample lines. A warning is shown if
+		matching a sample takes longer than 100 ms or exhausts the stack; you can still save the pattern.
+		This is a heuristic check, not a guarantee of safe performance on all log output.
+	</p>
 
 <div>

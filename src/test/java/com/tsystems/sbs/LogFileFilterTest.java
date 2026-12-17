@@ -19,6 +19,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @WithJenkins
 class LogFileFilterTest {
     @Test
+    void customRegexpValidationTargetsTheDescriptor(JenkinsRule jenkins) throws Exception {
+        LogFileFilterConfig.get().setRegexpPairs(new ArrayList<>(List.of(new RegexpPair("abc", "hidden"))));
+        try (var client = jenkins.createWebClient()) {
+            var page = client.goTo("configure");
+            var url = page.executeJavaScript(
+                    "document.querySelector('input[name=\"_.regexp\"][value=\"abc\"]').targetUrl()")
+                    .getJavaScriptResult().toString();
+            assertTrue(url.endsWith("/descriptorByName/com.tsystems.sbs.RegexpPair/checkRegexp?value=abc"), url);
+        }
+    }
+
+    @Test
     void freshInstallLeavesBuildLogsUnchanged(JenkinsRule jenkins) throws Exception {
         LogFileFilterConfig config = LogFileFilterConfig.get();
         assertNotNull(config);

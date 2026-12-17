@@ -40,7 +40,9 @@
 					<tr>
 						<td width="10%" align="right">Regexp</td>
 						<td width="30%">
-							<f:textbox field="regexp" />
+							<f:textbox field="regexp"
+								checkUrl="${rootURL}/descriptorByName/com.tsystems.sbs.RegexpPair/checkRegexp"
+								checkDependsOn="" checkMethod="post" />
 						</td>
 						
 						<td width="10%" align="right">Replacement</td>
