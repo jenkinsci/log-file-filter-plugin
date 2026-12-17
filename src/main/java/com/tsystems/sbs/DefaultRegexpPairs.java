@@ -15,19 +15,19 @@ public final class DefaultRegexpPairs {
             new RegexpPair("password=\\S*+", "password=********") // PASSWORD MASKING
     );
 
-    // Start once per run of name characters. Commit to its first AWS_ prefix,
-    // preserving any leading text so embedded names still get masked.
+    // Keep the literal prefix first for fast searches. Stop at a later viable
+    // prefix so repeated prefixes cannot cause rescans of the entire name.
     private static final List<RegexpPair> DEFAULT_REGEXES_AWS = List.of(
-            new RegexpPair("(?<![a-zA-Z_])((?>[a-zA-Z_]*?AWS_)[a-zA-Z_]++=)\\S++", "$1********"), // AWS RegExp MASKING
-            new RegexpPair("(?<![a-zA-Z_])((?>[a-zA-Z_]*?aws_)[a-zA-Z_]++=)\\S++", "$1********")
+            new RegexpPair("AWS_((?:(?!AWS_[a-zA-Z_])[a-zA-Z_])++=)\\S++", "AWS_$1********"),
+            new RegexpPair("aws_((?:(?!aws_[a-zA-Z_])[a-zA-Z_])++=)\\S++", "aws_$1********")
     );
 
     // Commit to the first marker per line, then find the nearest key. The
     // \G branch resumes after each key. Exclude the initial position (\A)
     // because \G also matches there before the first successful find().
     private static final List<RegexpPair> DEFAULT_REGEXES_DD = List.of(
-            new RegexpPair("(?im)((?:^(?>.*?(?:\\bdatadog|dd|dogapi\\b))|\\G(?!\\A)).*?)\\b[a-zA-Z0-9-]{32}\\b", "$1********"), // Datadog RegExp MASKING API KEY
-            new RegexpPair("(?im)((?:^(?>.*?(?:\\bdatadog|dd|dogapi\\b))|\\G(?!\\A)).*?)\\b[a-zA-Z0-9-]{40}\\b", "$1********") // Datadog RegExp MASKING APP KEY
+            new RegexpPair("(?im)((?:^(?>.*?(?=d)(?:dd|dogapi\\b|\\bdatadog))|\\G(?!\\A)).*?)\\b[a-zA-Z0-9-]{32}\\b", "$1********"), // Datadog RegExp MASKING API KEY
+            new RegexpPair("(?im)((?:^(?>.*?(?=d)(?:dd|dogapi\\b|\\bdatadog))|\\G(?!\\A)).*?)\\b[a-zA-Z0-9-]{40}\\b", "$1********") // Datadog RegExp MASKING APP KEY
     );
 
     public static List<RegexpPair> getDefaultRegexes() {
