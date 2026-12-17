@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -102,18 +101,13 @@ public class LogFileFilterOutputStream extends LineTransformationOutputStream {
     }
 
     private String filterLine(String line, RegexpPair regexpPair) {
-        String result = null;
         try {
-            Pattern pattern = regexpPair.getCompiledRegexp();
-            Matcher matcher = pattern.matcher(line);
-            if (matcher.find()) {
-                result = matcher.replaceAll(regexpPair.getReplacement());
-            }
+            return regexpPair.replaceMatches(line);
         } catch (Exception e) {
             LOGGER.log(Level.WARNING,
                     "Exception when wrapping log output for " + jobName +
                     " in line '" + line + "' got: '" + e + "'.", e);
         }
-        return result;
+        return null;
     }
 }

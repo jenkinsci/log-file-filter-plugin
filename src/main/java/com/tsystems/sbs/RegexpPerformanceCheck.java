@@ -14,11 +14,15 @@ final class RegexpPerformanceCheck {
 
     static final int INPUT_LENGTH = 50_000;
     private static final long TIME_LIMIT_NANOS = Duration.ofMillis(100).toNanos();
-    private static final List<String> TEST_LINES = Stream.of(
-            "", "https://", "https://user:", "https://user:password@",
-            "AWS_ACCESS_KEY_ID=", "aws_secret_access_key=", "datadog=", "dd=", "dogapi=",
-            "PASSWORD=", "Authorization: ", "Authorization: Basic ", "Authorization: [Basic ")
-            .map(prefix -> prefix + "a".repeat(INPUT_LENGTH - prefix.length()))
+    private static final List<String> TEST_LINES = Stream.concat(
+            Stream.of(
+                    "", "https://", "https://user:", "https://user:password@",
+                    "AWS_ACCESS_KEY_ID=", "aws_secret_access_key=", "datadog=", "dd=", "dogapi=",
+                    "PASSWORD=", "Authorization: ", "Authorization: Basic ", "Authorization: [Basic ")
+                    .map(prefix -> prefix + "a".repeat(INPUT_LENGTH - prefix.length())),
+            // Repeated starts without a terminator, plus long runs that fail at the last character.
+            Stream.of("AWS_", "aws_", "added ", "a", "1", " ")
+                    .map(unit -> unit.repeat(INPUT_LENGTH / unit.length() + 1).substring(0, INPUT_LENGTH - 1) + "!"))
             .toList();
 
     private RegexpPerformanceCheck() {
@@ -50,15 +54,7 @@ final class RegexpPerformanceCheck {
         return FormValidation.ok();
     }
 
-    private static final class TimedCharSequence implements CharSequence {
-        private final String value;
-        private final long deadline;
-
-        private TimedCharSequence(String value, long deadline) {
-            this.value = value;
-            this.deadline = deadline;
-        }
-
+    private record TimedCharSequence(String value, long deadline) implements CharSequence {
         private void checkDeadline() {
             if (System.nanoTime() - deadline >= 0) {
                 throw new MatchTimeoutException();

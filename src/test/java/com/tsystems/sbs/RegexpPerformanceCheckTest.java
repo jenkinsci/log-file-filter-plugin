@@ -36,6 +36,13 @@ class RegexpPerformanceCheckTest {
     }
 
     @Test
+    void warnsAboutRepeatedPrefixesAndNearMisses() {
+        for (String regexp : new String[] {"AWS_[a-zA-Z_]+=\\S+", "(?i)dd.*KEY", "^(a+)+$", "\\d+Z", "\\s+Z"}) {
+            assertEquals(FormValidation.Kind.WARNING, RegexpPerformanceCheck.check(Pattern.compile(regexp)).kind, regexp);
+        }
+    }
+
+    @Test
     void warnsWhenTimeBudgetIsExhausted() {
         assertEquals(FormValidation.Kind.WARNING,
                 RegexpPerformanceCheck.check(Pattern.compile("PASSWORD=\\S+"), 0).kind);

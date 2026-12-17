@@ -36,6 +36,8 @@ class LogFileFilterTest {
             changeField(client, field, "(\\S*)PASSWORD=\\S*");
             var warning = validationFeedback(field);
             assertTrue(warning.contains("You can still save it."), warning);
+            changeField(client, field, "AWS_[a-zA-Z_]+=\\S+");
+            assertTrue(validationFeedback(field).contains("You can still save it."));
             changeField(client, field, "abc");
             assertEquals("", validationFeedback(field));
         }
@@ -285,7 +287,9 @@ class LogFileFilterTest {
     void globalPipelineRemovesWholeLines(JenkinsRule jenkins) throws Exception {
         LogFileFilterConfig.get().setRegexpPairs(new ArrayList<>(List.of(new RegexpPair("discard me", ""))));
         var job = globalPipeline(jenkins, """
-                echo '''keep first\ndiscard me\nkeep last'''
+                echo '''keep first
+                discard me
+                keep last'''
                 """);
         var build = jenkins.buildAndAssertSuccess(job);
         jenkins.assertLogContains("keep first\nkeep last", build);
@@ -298,7 +302,9 @@ class LogFileFilterTest {
                 echo 'before failure password=first'
                 error 'failed password=second'
                 """);
-        var build = jenkins.assertBuildStatus(Result.FAILURE, job.scheduleBuild2(0).get());
+        var scheduled = job.scheduleBuild2(0);
+        assertNotNull(scheduled, "Jenkins did not schedule the pipeline");
+        var build = jenkins.assertBuildStatus(Result.FAILURE, scheduled.get());
         jenkins.assertLogContains("before failure password=********", build);
         jenkins.assertLogContains("failed password=********", build);
         jenkins.assertLogNotContains("password=first", build);
@@ -312,6 +318,40 @@ class LogFileFilterTest {
         var job = jenkins.createProject(WorkflowJob.class, "global");
         job.setDefinition(new CpsFlowDefinition(script, true));
         return job;
+    }
+
+    @Test
+    void awsCheckboxControlsJsonMasking(JenkinsRule jenkins) throws Exception {
+        var config = jenkins.jenkins.getDescriptorByType(LogFileFilterConfig.class);
+        config.setEnabledGlobally(true);
+        String line = "{\"Token\":\"example\"}\n";
+        var output = new ByteArrayOutputStream();
+        for (boolean enabled : List.of(false, true)) {
+            config.setEnabledDefaultRegexpAWS(enabled);
+            try (var stream = new LogFileFilterOutputStream(output, StandardCharsets.UTF_8, "test", config)) {
+                stream.write(line.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        assertEquals(line + "{\"Token\":\"********\"}\n", output.toString(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void masksMultipleDefaultAndCustomCredentialsOnOneLine(JenkinsRule jenkins) throws Exception {
+        var config = jenkins.jenkins.getDescriptorByType(LogFileFilterConfig.class);
+        config.setEnabledGlobally(true);
+        config.setEnabledDefaultRegexp(true);
+        config.setEnabledDefaultRegexpAWS(true);
+        config.setEnabledDefaultRegexpDD(true);
+        config.setRegexpPairs(new ArrayList<>(List.of(new RegexpPair("token=\\S+", "token=hidden"))));
+
+        String input = "https://user:secret@example.com password=secret AWS_KEY=secret DD "
+                + "a".repeat(32) + " token=secret " + "b".repeat(40) + " " + "c".repeat(32) + " end\n";
+        var output = new ByteArrayOutputStream();
+        try (var stream = new LogFileFilterOutputStream(output, StandardCharsets.UTF_8, "test", config)) {
+            stream.write(input.getBytes(StandardCharsets.UTF_8));
+            assertEquals("https://user:********@example.com password=******** AWS_KEY=******** DD "
+                    + "******** token=hidden ******** ******** end\n", output.toString(StandardCharsets.UTF_8));
+        }
     }
 
     @Test
